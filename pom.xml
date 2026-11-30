@@ -11,8 +11,8 @@
 	<groupId>com.example.velvetiqueBE</groupId>
 	<artifactId>velvetiqueBE</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name/>
-	<description/>
+	<name>velvetiqueBE</name>
+	<description>Velvetique Backend API</description>
 	<url/>
 	<licenses>
 		<license/>
@@ -44,8 +44,8 @@
 		</dependency>
 
 		<dependency>
-			<groupId>com.mysql</groupId>
-			<artifactId>mysql-connector-j</artifactId>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
 			<scope>runtime</scope>
 		</dependency>
 		<dependency>

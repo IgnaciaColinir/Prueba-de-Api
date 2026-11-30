@@ -56,6 +56,15 @@ public class CarritoController {
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(carritoService.save(carrito)));
     }
 
+    @PostMapping("/comprar")
+    public ResponseEntity<CarritoDto> comprar(@Valid @RequestBody CarritoDto dto) {
+        Carrito carrito = toEntity(dto);
+        carrito.setIdCarrito(null);
+        carrito.setFechaCreacion(null);
+        Carrito guardado = carritoService.comprar(carrito, dto.items());
+        return ResponseEntity.status(HttpStatus.CREATED).body(toDto(guardado));
+    }
+
     @PutMapping("/{id}")
     public CarritoDto update(@PathVariable Long id, @Valid @RequestBody CarritoDto dto) {
         if (carritoService.findById(id).isEmpty()) {
@@ -77,10 +86,17 @@ public class CarritoController {
     }
 
     private CarritoDto toDto(Carrito carrito) {
-        return new CarritoDto(carrito.getIdCarrito(), carrito.getUsuario().getIdUsuario(),
+        return new CarritoDto(
+                carrito.getIdCarrito(),
+                carrito.getUsuario().getIdUsuario(),
                 carrito.getDireccion() == null ? null : carrito.getDireccion().getIdDireccion(),
-                carrito.getFechaCreacion(), carrito.getFechaCompra(), carrito.getTotal(),
-                carrito.getEstado(), carrito.getMetodoPago(), carrito.getEstadoPago());
+                carrito.getFechaCreacion(),
+                carrito.getFechaCompra(),
+                carrito.getTotal(),
+                carrito.getEstado(),
+                carrito.getMetodoPago(),
+                carrito.getEstadoPago(),
+                List.of());
     }
 
     private Carrito toEntity(CarritoDto dto) {
