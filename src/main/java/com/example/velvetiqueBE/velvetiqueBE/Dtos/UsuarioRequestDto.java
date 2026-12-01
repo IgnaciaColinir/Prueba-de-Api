@@ -13,7 +13,7 @@ public record UsuarioRequestDto(
         @Size(max = 100)
         String apellido,
         @NotBlank @Email @Size(max = 150) String correo,
-        @NotBlank @Size(max = 255) String passwordHash,
+        @Size(min = 12, max = 72) String password,
         LocalDate fechaNacimiento,
         @NotNull Boolean estado,
         @NotNull Long idRol) {

@@ -1,10 +1,11 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import "./Login.scss";
 
-import { iniciarSesion } from "../../services/loginService";
 import LoginSection from "../../components/organisms/LoginSection";
+import { iniciarSesion as iniciarSesionApi } from "../../services/authService";
+import { useAuth } from "../../services/useAuth";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -12,20 +13,23 @@ const Login = () => {
   const [error, setError] = useState("");
 
   const navigate = useNavigate();
+  const location = useLocation();
+  const { iniciarSesion: guardarSesion } = useAuth();
 
-  const manejarSubmit = (event) => {
+  const manejarSubmit = async (event) => {
     event.preventDefault();
-
     setError("");
 
-    const usuario = iniciarSesion(email, password);
-
-    if (!usuario) {
-      setError("Correo o contraseña incorrectos.");
-      return;
+    try {
+      const sesion = await iniciarSesionApi(email.trim().toLowerCase(), password);
+      guardarSesion(sesion);
+      const destino = location.state?.from?.pathname || (
+        sesion.usuario.rol === "ADMINISTRADOR" ? "/admin" : "/"
+      );
+      navigate(destino, { replace: true });
+    } catch (requestError) {
+      setError(requestError.message || "No se pudo iniciar sesión.");
     }
-
-    navigate(usuario.role === "Administrador" ? "/admin" : "/");
   };
 
   return (

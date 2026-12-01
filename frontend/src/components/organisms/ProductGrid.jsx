@@ -7,9 +7,11 @@ export const ProductGrid = ({ productos = [] }) => {
       <h2 className="productosGrid-titulo">POPULARES</h2>
       <hr className="linea-decorativa" />
       <div className="producto-grid">
-        {productos.map((item) => (
-          <ProductCard key={item.id} {...item} />
-        ))}
+        {productos.length ? (
+          productos.map((item) => <ProductCard key={item.id} {...item} />)
+        ) : (
+          <p>No hay productos disponibles.</p>
+        )}
       </div>
     </section>
   );

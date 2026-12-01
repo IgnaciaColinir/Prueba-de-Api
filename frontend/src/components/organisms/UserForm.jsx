@@ -6,12 +6,19 @@ const UserForm = ({
   guardarUsuario,
   cancelarUsuario,
   errorUsuario,
+  roles,
+  usuarioActual,
 }) => {
+  const esUsuarioActual =
+    (formUsuario.id &&
+      Number(formUsuario.id) === Number(usuarioActual?.idUsuario)) ||
+    formUsuario.email.toLowerCase() === usuarioActual?.correo?.toLowerCase();
+
   return (
     <form className="admin-form" onSubmit={guardarUsuario}>
       <h3>{formUsuario.id ? "Editar usuario" : "Nuevo usuario"}</h3>
 
-      {errorUsuario && <p className="form-error">{errorUsuario}</p>}
+      {errorUsuario && <p className="form-alert" role="alert">{errorUsuario}</p>}
 
       <div className="form-grid">
         <TextInput
@@ -21,7 +28,7 @@ const UserForm = ({
           placeholder="Ej: 19011022K"
           value={formUsuario.run}
           onChange={cambiarUsuario}
-          required
+          maxLength={12}
         />
 
         <TextInput
@@ -32,6 +39,7 @@ const UserForm = ({
           value={formUsuario.name}
           onChange={cambiarUsuario}
           required
+          maxLength={100}
         />
 
         <TextInput
@@ -41,7 +49,6 @@ const UserForm = ({
           placeholder="Apellidos del usuario"
           value={formUsuario.lastname}
           onChange={cambiarUsuario}
-          required
         />
 
         <TextInput
@@ -56,58 +63,50 @@ const UserForm = ({
         />
 
         <TextInput
-          id="birthdate"
-          name="birthdate"
-          label="Fecha de nacimiento"
-          type="date"
-          value={formUsuario.birthdate}
+          id="password"
+          name="password"
+          label={formUsuario.id ? "Nueva contraseña (opcional)" : "Contraseña inicial"}
+          type="password"
+          autoComplete="new-password"
+          value={formUsuario.password}
           onChange={cambiarUsuario}
+          minLength={formUsuario.id ? undefined : 12}
+          maxLength={72}
+          required={!formUsuario.id}
         />
 
         <div className="form-field">
-          <label htmlFor="role">Tipo de usuario</label>
+          <label htmlFor="roleId">Perfil</label>
           <select
-            id="role"
-            name="role"
-            value={formUsuario.role}
+            id="roleId"
+            name="roleId"
+            value={formUsuario.roleId}
             onChange={cambiarUsuario}
             required
+            disabled={esUsuarioActual}
           >
             <option value="">Seleccionar perfil</option>
-            <option value="Administrador">Administrador</option>
-            <option value="Cliente">Cliente</option>
+            {roles.map((rol) => (
+              <option key={rol.idRol} value={rol.idRol}>
+                {rol.nombreRol}
+              </option>
+            ))}
           </select>
         </div>
 
-        <TextInput
-          id="region"
-          name="region"
-          label="Región"
-          placeholder="Región"
-          value={formUsuario.region}
-          onChange={cambiarUsuario}
-          required
-        />
-
-        <TextInput
-          id="commune"
-          name="commune"
-          label="Comuna"
-          placeholder="Comuna"
-          value={formUsuario.commune}
-          onChange={cambiarUsuario}
-          required
-        />
-
-        <TextInput
-          id="address"
-          name="address"
-          label="Dirección"
-          placeholder="Dirección completa"
-          value={formUsuario.address}
-          onChange={cambiarUsuario}
-          required
-        />
+        <div className="form-field">
+          <label htmlFor="estado">Estado de la cuenta</label>
+          <select
+            id="estado"
+            name="estado"
+            value={String(formUsuario.estado)}
+            onChange={cambiarUsuario}
+            disabled={esUsuarioActual}
+          >
+            <option value="true">Activa</option>
+            <option value="false">Desactivada</option>
+          </select>
+        </div>
       </div>
 
       <div className="form-actions">
@@ -116,7 +115,7 @@ const UserForm = ({
         </button>
 
         <button type="submit" className="primary">
-          {formUsuario.id ? "Guardar cambios" : "Guardar usuario"}
+          {formUsuario.id ? "Guardar cambios" : "Crear usuario"}
         </button>
       </div>
     </form>

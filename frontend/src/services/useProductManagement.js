@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { validarProducto } from "../services/validarProducto";
+import { validarProducto } from "./validarProducto";
 
 const productoVacio = {
   id: "",
@@ -9,11 +9,17 @@ const productoVacio = {
   price: "",
   stock: "",
   criticalStock: "",
-  category: "",
+  categoryId: "",
+  brandId: "",
   image: "",
+  visible: true,
 };
 
-export const useProductManagement = (productos, persistirProductos) => {
+export const useProductManagement = (
+  productos,
+  guardarProductoApi,
+  eliminarProductoApi,
+) => {
   const [formProducto, setFormProducto] = useState(null);
   const [errorProducto, setErrorProducto] = useState("");
 
@@ -32,60 +38,38 @@ export const useProductManagement = (productos, persistirProductos) => {
     setErrorProducto("");
   };
 
-  const cambiarProducto = (event) => {
-    const { name, value } = event.target;
-
-    setFormProducto((actual) => ({
-      ...actual,
-      [name]: value,
-    }));
+  const cambiarProducto = (producto) => {
+    setFormProducto((actual) => ({ ...actual, ...producto }));
+    setErrorProducto("");
   };
 
-  const guardarProducto = (event) => {
+  const guardarProducto = async (event) => {
     event.preventDefault();
-
     const mensaje = validarProducto(formProducto);
-
     if (mensaje) {
       setErrorProducto(mensaje);
       return;
     }
 
-    const id = formProducto.id || `p-${Date.now()}`;
-
-    const existente = productos.find((producto) => producto.id === id);
-
-    const producto = {
-      id,
-      code: formProducto.code.trim(),
-      name: formProducto.name.trim(),
-      description: formProducto.description.trim(),
-      price: Number(formProducto.price),
-      stock: Number(formProducto.stock),
-      criticalStock:
-        formProducto.criticalStock === ""
-          ? 0
-          : Number(formProducto.criticalStock),
-      category: formProducto.category,
-      image: formProducto.image.trim(),
-      visible: existente ? existente.visible : true,
-    };
-
-    const nuevos = existente
-      ? productos.map((item) => (item.id === id ? producto : item))
-      : [...productos, producto];
-
-    persistirProductos(nuevos);
-    cancelarProducto();
+    try {
+      await guardarProductoApi(formProducto);
+      cancelarProducto();
+    } catch (requestError) {
+      setErrorProducto(requestError.message || "No se pudo guardar el producto.");
+    }
   };
 
-  const eliminarProducto = (id) => {
-    if (!window.confirm("¿Eliminar este producto?")) return;
-
-    persistirProductos(productos.filter((producto) => producto.id !== id));
+  const eliminarProducto = async (id) => {
+    if (!window.confirm("¿Ocultar este producto de la tienda?")) return;
+    try {
+      await eliminarProductoApi(id);
+    } catch (requestError) {
+      setErrorProducto(requestError.message || "No se pudo ocultar el producto.");
+    }
   };
 
   return {
+    productos,
     formProducto,
     errorProducto,
     nuevoProducto,

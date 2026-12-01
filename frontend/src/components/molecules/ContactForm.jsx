@@ -1,9 +1,41 @@
+import { useState } from "react";
 import { Button } from "../atoms/Button";
+import { apiRequest } from "../../services/api";
 
 const ContactForm = () => {
-  const handleSubmit = (event) => {
+  const [enviando, setEnviando] = useState(false);
+  const [mensajeEstado, setMensajeEstado] = useState("");
+  const [error, setError] = useState("");
+
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    alert("¡Gracias por contactarnos!");
+    if (enviando) return;
+
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    setEnviando(true);
+    setMensajeEstado("");
+    setError("");
+
+    try {
+      await apiRequest("/mensajes-contacto", {
+        method: "POST",
+        auth: false,
+        body: {
+          nombre: formData.get("fullName"),
+          correo: formData.get("email"),
+          asunto: formData.get("subject"),
+          mensaje: formData.get("message"),
+          estado: "PENDIENTE",
+        },
+      });
+      form.reset();
+      setMensajeEstado("Gracias por contactarnos. Recibimos tu mensaje.");
+    } catch (requestError) {
+      setError(`No se pudo enviar el mensaje: ${requestError.message}`);
+    } finally {
+      setEnviando(false);
+    }
   };
 
   return (
@@ -61,8 +93,10 @@ const ContactForm = () => {
             required
           />
 
-          <Button variant="primary" type="submit">
-            Enviar un mensaje
+          {mensajeEstado && <p role="status">{mensajeEstado}</p>}
+          {error && <p role="alert">{error}</p>}
+          <Button variant="primary" type="submit" disabled={enviando}>
+            {enviando ? "Enviando…" : "Enviar un mensaje"}
           </Button>
         </div>
       </form>

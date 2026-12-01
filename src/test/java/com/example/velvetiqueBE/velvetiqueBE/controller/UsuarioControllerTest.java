@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.server.ResponseStatusException;
@@ -33,6 +34,7 @@ class UsuarioControllerTest {
 
     private UsuarioService usuarioService;
     private RolService rolService;
+    private PasswordEncoder passwordEncoder;
     private UsuarioController controller;
     private MockMvc mockMvc;
     private Rol rol;
@@ -41,7 +43,9 @@ class UsuarioControllerTest {
     void setUp() {
         usuarioService = mock(UsuarioService.class);
         rolService = mock(RolService.class);
-        controller = new UsuarioController(usuarioService, rolService);
+        passwordEncoder = mock(PasswordEncoder.class);
+        when(passwordEncoder.encode(any())).thenReturn("bcrypt-hash");
+        controller = new UsuarioController(usuarioService, rolService, passwordEncoder);
         rol = new Rol();
         rol.setIdRol(7L);
         rol.setNombreRol("CLIENTE");
@@ -79,7 +83,7 @@ class UsuarioControllerTest {
         when(usuarioService.findById(12L)).thenReturn(Optional.of(existente));
         when(usuarioService.save(any(Usuario.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        UsuarioDto response = controller.update(12L, request());
+        UsuarioDto response = controller.update(12L, request(), null);
 
         assertEquals(12L, response.idUsuario());
         assertEquals(fechaRegistro, response.fechaRegistro());
@@ -126,7 +130,7 @@ class UsuarioControllerTest {
                                 {
                                   "nombre": "Ana",
                                   "correo": "no-es-correo",
-                                  "passwordHash": "encoded-password",
+                                  "password": "valid-password-123",
                                   "estado": true,
                                   "idRol": 7
                                 }
@@ -150,7 +154,7 @@ class UsuarioControllerTest {
                                   "nombre": "Ana",
                                   "apellido": "Perez",
                                   "correo": "ana@example.com",
-                                  "passwordHash": "encoded-password",
+                                  "password": "valid-password-123",
                                   "estado": true,
                                   "idRol": 7
                                 }
@@ -167,7 +171,7 @@ class UsuarioControllerTest {
                 "Ana",
                 "Perez",
                 "ana@example.com",
-                "encoded-password",
+                "valid-password-123",
                 null,
                 true,
                 7L);

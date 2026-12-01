@@ -1,5 +1,3 @@
-import React from "react";
-
 const TextInput = ({
   id,
   name,
@@ -37,6 +35,10 @@ const TextInput = ({
           value={value}
           onChange={onChange}
           minLength={minLength}
+          maxLength={maxLength}
+          min={min}
+          max={max}
+          step={step}
           aria-describedby={hint ? `${id}-hint` : undefined}
         />
       </div>

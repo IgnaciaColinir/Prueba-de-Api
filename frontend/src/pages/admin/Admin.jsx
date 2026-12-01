@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate } from "react-router-dom";
 import "./Admin.scss";
 
 import AdminTemplate from "../../components/Templates/AdminTemplate";
@@ -7,29 +7,43 @@ import AdminTemplate from "../../components/Templates/AdminTemplate";
 import { useAdminData } from "../../services/useAdminData";
 import { useProductManagement } from "../../services/useProductManagement";
 import useUserManagement from "../../services/useUserManagement";
+import { useAuth } from "../../services/useAuth";
 
 const Admin = () => {
   const navigate = useNavigate();
+  const { usuario, cerrarSesion: salir } = useAuth();
 
   const [vista, setVista] = useState("inicio");
 
-  const { productos, usuarios, persistirProductos, persistirUsuarios } =
-    useAdminData();
+  const {
+    productos,
+    usuarios,
+    categorias,
+    marcas,
+    roles,
+    loading,
+    error,
+    guardarProducto,
+    eliminarProducto,
+    guardarUsuario,
+    eliminarUsuario,
+    recargar,
+  } = useAdminData();
 
-  const productProps = useProductManagement(productos, persistirProductos);
+  const productProps = useProductManagement(
+    productos,
+    guardarProducto,
+    eliminarProducto,
+  );
 
-  const userProps = useUserManagement(usuarios, persistirUsuarios);
-
-  let sesion = null;
-
-  try {
-    sesion = JSON.parse(sessionStorage.getItem("velvetique_admin"));
-  } catch {
-    sesion = null;
-  }
+  const userProps = useUserManagement(
+    guardarUsuario,
+    eliminarUsuario,
+    usuario,
+  );
 
   const cerrarSesion = () => {
-    sessionStorage.removeItem("velvetique_admin");
+    salir();
     navigate("/login");
   };
 
@@ -41,9 +55,16 @@ const Admin = () => {
       setVista={setVista}
       cerrarSesion={cerrarSesion}
       titulo={titulo}
-      sesion={sesion}
+      sesion={usuario}
       productos={productos}
       usuarios={usuarios}
+      categorias={categorias}
+      marcas={marcas}
+      roles={roles}
+      usuarioActual={usuario}
+      loading={loading}
+      error={error}
+      recargar={recargar}
       productProps={productProps}
       userProps={userProps}
     />

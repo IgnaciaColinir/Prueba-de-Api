@@ -1,9 +1,10 @@
+import { useState } from "react";
 import ProductGallery from "../../molecules/ProductGallery/ProductGallery";
 import ProductPrice from "../../molecules/ProductPrice/ProductPrice";
 import ProductQuantity from "../../molecules/ProductQuantity/ProductQuantity";
 
 const ProductDetail = ({ producto, agregarAlCarrito }) => {
-  const [cantidad, setCantidad] = React.useState(1);
+  const [cantidad, setCantidad] = useState(1);
 
   return (
     <div className="productoDetalle-container productoDetalle-grid">

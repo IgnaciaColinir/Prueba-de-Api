@@ -15,12 +15,16 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.example.velvetiqueBE.velvetiqueBE.Dtos.CarritoDto;
+import com.example.velvetiqueBE.velvetiqueBE.Dtos.CompraRequestDto;
 import com.example.velvetiqueBE.velvetiqueBE.model.Carrito;
+import com.example.velvetiqueBE.velvetiqueBE.model.Usuario;
 import com.example.velvetiqueBE.velvetiqueBE.service.CarritoService;
 import com.example.velvetiqueBE.velvetiqueBE.service.DireccionService;
 import com.example.velvetiqueBE.velvetiqueBE.service.UsuarioService;
 
 import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 @RestController
 @RequestMapping("/api/carritos")
@@ -57,11 +61,23 @@ public class CarritoController {
     }
 
     @PostMapping("/comprar")
-    public ResponseEntity<CarritoDto> comprar(@Valid @RequestBody CarritoDto dto) {
-        Carrito carrito = toEntity(dto);
-        carrito.setIdCarrito(null);
-        carrito.setFechaCreacion(null);
-        Carrito guardado = carritoService.comprar(carrito, dto.items());
+    public ResponseEntity<CarritoDto> comprar(
+            @Valid @RequestBody CompraRequestDto request,
+            @AuthenticationPrincipal Jwt jwt) {
+        Long usuarioId = Long.valueOf(jwt.getClaimAsString("userId"));
+        Usuario usuario = usuarioService.findById(usuarioId)
+                .orElseThrow(() -> notFound("Usuario", usuarioId));
+        if (request.idDireccion() != null) {
+            var direccion = direccionService.findById(request.idDireccion())
+                    .orElseThrow(() -> notFound("Direccion", request.idDireccion()));
+            if (!direccion.getUsuario().getIdUsuario().equals(usuarioId)) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La dirección no pertenece al usuario");
+            }
+        }
+        List<CarritoDto.ItemCompraDto> items = request.items().stream()
+                .map(item -> new CarritoDto.ItemCompraDto(item.idProducto(), item.cantidad()))
+                .toList();
+        Carrito guardado = carritoService.comprar(usuario, items, null);
         return ResponseEntity.status(HttpStatus.CREATED).body(toDto(guardado));
     }
 
@@ -96,7 +112,11 @@ public class CarritoController {
                 carrito.getEstado(),
                 carrito.getMetodoPago(),
                 carrito.getEstadoPago(),
-                List.of());
+                carrito.getDetalles().stream()
+                        .map(detalle -> new CarritoDto.ItemCompraDto(
+                                detalle.getProducto().getIdProducto(),
+                                detalle.getCantidad()))
+                        .toList());
     }
 
     private Carrito toEntity(CarritoDto dto) {

@@ -1,145 +1,103 @@
 import { useState } from "react";
 
-const formularioInicial = {
+const usuarioVacio = {
   id: "",
   run: "",
   name: "",
   lastname: "",
   email: "",
   birthdate: "",
-  role: "",
-  region: "",
-  commune: "",
-  address: "",
+  roleId: "",
+  estado: true,
+  password: "",
 };
 
 const validarUsuario = (usuario) => {
-  const run = usuario.run.trim().toUpperCase();
-  const email = usuario.email.trim().toLowerCase();
-
-  if (!/^[0-9]{6,8}[0-9K]$/.test(run)) {
-    return "El RUN debe tener entre 7 y 9 caracteres, sin puntos ni guión.";
+  if (!usuario.name.trim() || usuario.name.trim().length > 100) {
+    return "El nombre es requerido y admite máximo 100 caracteres.";
   }
-
-  if (!usuario.name.trim() || usuario.name.trim().length > 50) {
-    return "El nombre es requerido y admite máximo 50 caracteres.";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(usuario.email.trim())) {
+    return "Ingresa un correo electrónico válido.";
   }
-
-  if (!usuario.lastname.trim() || usuario.lastname.trim().length > 100) {
-    return "Los apellidos son requeridos y admiten máximo 100 caracteres.";
+  if (!usuario.roleId) return "Selecciona un perfil.";
+  if (!usuario.id && usuario.password.length < 12) {
+    return "La contraseña inicial debe tener al menos 12 caracteres.";
   }
-
-  if (
-    !/^[^\s@]+@(duoc\.cl|profesor\.duoc\.cl|gmail\.com)$/.test(email) ||
-    email.length > 100
-  ) {
-    return "Usa un correo @duoc.cl, @profesor.duoc.cl o @gmail.com de máximo 100 caracteres.";
+  if (usuario.password && usuario.password.length > 72) {
+    return "La contraseña admite máximo 72 caracteres.";
   }
-
-  if (!usuario.role || !usuario.region.trim() || !usuario.commune.trim()) {
-    return "Completa el tipo de usuario, región y comuna.";
-  }
-
-  if (!usuario.address.trim() || usuario.address.trim().length > 300) {
-    return "La dirección es requerida y admite máximo 300 caracteres.";
-  }
-
   return "";
 };
 
-const useUserManagement = (usuarios, persistirUsuarios) => {
-  const [formUsuario, setFormUsuario] = useState(formularioInicial);
+const useUserManagement = (
+  guardarUsuarioApi,
+  eliminarUsuarioApi,
+  usuarioActual,
+) => {
+  const [formUsuario, setFormUsuario] = useState(null);
   const [errorUsuario, setErrorUsuario] = useState("");
 
-  // Preparar formulario para crear un usuario
   const nuevoUsuario = () => {
-    setFormUsuario({ ...formularioInicial });
+    setFormUsuario({ ...usuarioVacio });
     setErrorUsuario("");
   };
 
-  // Cargar información de un usuario para editar
-  const editarUsuario = (id) => {
-    const usuario = usuarios.find((item) => item.id === id);
-
-    if (!usuario) return;
-
-    setFormUsuario({
-      ...formularioInicial,
-      ...usuario,
-    });
-
+  const editarUsuario = (usuario) => {
+    setFormUsuario({ ...usuarioVacio, ...usuario, password: "" });
     setErrorUsuario("");
   };
 
-  // Cancelar formulario
   const cancelarUsuario = () => {
-    setFormUsuario({ ...formularioInicial });
+    setFormUsuario(null);
     setErrorUsuario("");
   };
 
-  // Actualizar campos del formulario
   const cambiarUsuario = (event) => {
-    const { name, value } = event.target;
-
-    setFormUsuario((prev) => ({
-      ...prev,
-      [name]: value,
+    const { name, value, type, checked } = event.target;
+    setFormUsuario((actual) => ({
+      ...actual,
+      [name]:
+        type === "checkbox" || name === "estado"
+          ? type === "checkbox"
+            ? checked
+            : value === "true"
+          : value,
     }));
-
     setErrorUsuario("");
   };
 
-  // Guardar usuario nuevo o actualizar uno existente
-  const guardarUsuario = (event) => {
+  const guardarUsuario = async (event) => {
     event.preventDefault();
-
-    const error = validarUsuario(formUsuario);
-
-    if (error) {
-      setErrorUsuario(error);
-      return false;
+    const validationError = validarUsuario(formUsuario);
+    if (validationError) {
+      setErrorUsuario(validationError);
+      return;
     }
 
-    const usuarioGuardado = {
-      ...formUsuario,
-      id: formUsuario.id || `u-${Date.now()}`,
-      run: formUsuario.run.trim().toUpperCase(),
-      name: formUsuario.name.trim(),
-      lastname: formUsuario.lastname.trim(),
-      email: formUsuario.email.trim().toLowerCase(),
-      birthdate: String(formUsuario.birthdate || "").trim(),
-      role: formUsuario.role,
-      region: formUsuario.region.trim(),
-      commune: formUsuario.commune.trim(),
-      address: formUsuario.address.trim(),
-    };
-
-    const indice = usuarios.findIndex((item) => item.id === usuarioGuardado.id);
-
-    let usuariosActualizados;
-
-    if (indice === -1) {
-      usuariosActualizados = [...usuarios, usuarioGuardado];
-    } else {
-      usuariosActualizados = usuarios.map((item) =>
-        item.id === usuarioGuardado.id ? usuarioGuardado : item,
-      );
+    try {
+      await guardarUsuarioApi(formUsuario);
+      cancelarUsuario();
+    } catch (requestError) {
+      setErrorUsuario(requestError.message || "No se pudo guardar el usuario.");
     }
-
-    persistirUsuarios(usuariosActualizados);
-
-    cancelarUsuario();
-
-    return true;
   };
 
-  // Eliminar usuario
-  const eliminarUsuario = (id) => {
-    const usuariosActualizados = usuarios.filter(
-      (usuario) => usuario.id !== id,
-    );
+  const eliminarUsuario = async (usuario) => {
+    if (
+      usuarioActual?.correo &&
+      usuario.email.toLowerCase() === usuarioActual.correo.toLowerCase()
+    ) {
+      setErrorUsuario("No puedes eliminar tu propia cuenta.");
+      return;
+    }
+    if (!window.confirm(`¿Eliminar la cuenta de ${usuario.name}?`)) return;
 
-    persistirUsuarios(usuariosActualizados);
+    try {
+      await eliminarUsuarioApi(usuario.id);
+      setErrorUsuario("");
+    } catch (requestError) {
+      setErrorUsuario(requestError.message || "No se pudo eliminar el usuario.");
+    }
   };
 
   return {

@@ -3,7 +3,7 @@ export function validarProducto(producto) {
   const code = producto.code.trim();
   const name = producto.name.trim();
   const description = producto.description.trim();
-  const { price, stock, criticalStock, category } = producto;
+  const { price, stock, criticalStock, categoryId, brandId } = producto;
 
   if (code.length < 3)
     return "El código es requerido y debe tener al menos 3 caracteres.";
@@ -28,6 +28,7 @@ export function validarProducto(producto) {
     (!Number.isInteger(Number(criticalStock)) || Number(criticalStock) < 0)
   )
     return "El stock crítico debe ser un entero mayor o igual a 0.";
-  if (!category) return "Selecciona una categoría.";
+  if (!categoryId) return "Selecciona una categoría.";
+  if (!brandId) return "Selecciona una marca.";
   return "";
 }

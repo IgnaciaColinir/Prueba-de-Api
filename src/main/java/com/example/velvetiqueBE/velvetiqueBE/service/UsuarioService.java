@@ -23,6 +23,14 @@ public class UsuarioService {
         return usuarioRepository.findById(id);
     }
 
+    public Optional<Usuario> findByCorreoIgnoreCase(String correo) {
+        return usuarioRepository.findByCorreoIgnoreCase(correo);
+    }
+
+    public boolean existsByCorreoIgnoreCase(String correo) {
+        return usuarioRepository.existsByCorreoIgnoreCase(correo);
+    }
+
     public Usuario save(Usuario usuario) {
         return usuarioRepository.save(usuario);
     }

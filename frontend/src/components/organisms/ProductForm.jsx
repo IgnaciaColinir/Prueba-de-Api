@@ -5,71 +5,16 @@ const ProductForm = ({
   cambiarProducto,
   guardarProducto,
   cancelarProducto,
+  categorias,
+  marcas,
+  errorProducto,
 }) => {
   const manejarCambio = (e) => {
-    const { name, value } = e.target;
-
-    cambiarProducto({
-      ...formProducto,
-      [name]: value,
-    });
-  };
-
-  const validarFormulario = () => {
-    if (!formProducto.code?.trim() || formProducto.code.trim().length < 3) {
-      return "El código es requerido y debe tener al menos 3 caracteres.";
-    }
-
-    if (!formProducto.name?.trim() || formProducto.name.length > 100) {
-      return "El nombre es requerido y admite máximo 100 caracteres.";
-    }
-
-    if ((formProducto.description || "").length > 500) {
-      return "La descripción admite máximo 500 caracteres.";
-    }
-
-    if (
-      formProducto.price === "" ||
-      Number(formProducto.price) < 0 ||
-      !Number.isFinite(Number(formProducto.price))
-    ) {
-      return "El precio debe ser un número mayor o igual a 0.";
-    }
-
-    if (
-      formProducto.stock === "" ||
-      !Number.isInteger(Number(formProducto.stock)) ||
-      Number(formProducto.stock) < 0
-    ) {
-      return "El stock debe ser un entero mayor o igual a 0.";
-    }
-
-    if (
-      formProducto.criticalStock !== "" &&
-      formProducto.criticalStock !== undefined &&
-      (!Number.isInteger(Number(formProducto.criticalStock)) ||
-        Number(formProducto.criticalStock) < 0)
-    ) {
-      return "El stock crítico debe ser un entero mayor o igual a 0.";
-    }
-
-    if (!formProducto.category) {
-      return "Selecciona una categoría.";
-    }
-
-    return "";
+    const { name, value, type, checked } = e.target;
+    cambiarProducto({ [name]: type === "checkbox" ? checked : value });
   };
 
   const manejarEnvio = (e) => {
-    e.preventDefault();
-
-    const error = validarFormulario();
-
-    if (error) {
-      alert(error);
-      return;
-    }
-
     guardarProducto(e);
   };
 
@@ -78,6 +23,7 @@ const ProductForm = ({
       <input type="hidden" name="id" value={formProducto.id || ""} />
 
       <h3>{formProducto.id ? "Editar producto" : "Nuevo producto"}</h3>
+      {errorProducto && <p className="form-alert" role="alert">{errorProducto}</p>}
 
       <div className="form-grid">
         <Input
@@ -146,15 +92,41 @@ const ProductForm = ({
           onChange={manejarCambio}
         />
 
-        <Input
-          id="category"
-          name="category"
-          label="Categoría"
-          placeholder="Ej: Skin Care"
-          value={formProducto.category || ""}
-          onChange={manejarCambio}
-          required
-        />
+        <div className="form-field">
+          <label htmlFor="categoryId">Categoría</label>
+          <select
+            id="categoryId"
+            name="categoryId"
+            value={formProducto.categoryId}
+            onChange={manejarCambio}
+            required
+          >
+            <option value="">Seleccionar categoría</option>
+            {categorias.map((categoria) => (
+              <option key={categoria.idCategoria} value={categoria.idCategoria}>
+                {categoria.nombre}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="form-field">
+          <label htmlFor="brandId">Marca</label>
+          <select
+            id="brandId"
+            name="brandId"
+            value={formProducto.brandId}
+            onChange={manejarCambio}
+            required
+          >
+            <option value="">Seleccionar marca</option>
+            {marcas.map((marca) => (
+              <option key={marca.idMarca} value={marca.idMarca}>
+                {marca.nombre}
+              </option>
+            ))}
+          </select>
+        </div>
 
         <Input
           id="image"
@@ -164,6 +136,21 @@ const ProductForm = ({
           value={formProducto.image || ""}
           onChange={manejarCambio}
         />
+
+        <div className="form-field">
+          <label htmlFor="visible">Visibilidad</label>
+          <select
+            id="visible"
+            name="visible"
+            value={String(formProducto.visible)}
+            onChange={(event) =>
+              cambiarProducto({ visible: event.target.value === "true" })
+            }
+          >
+            <option value="true">Visible en tienda</option>
+            <option value="false">Oculto</option>
+          </select>
+        </div>
       </div>
 
       <div className="form-actions">

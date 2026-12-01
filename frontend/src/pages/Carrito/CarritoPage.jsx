@@ -1,15 +1,22 @@
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 import { Header } from '../../components/organisms/Header';
 import { Footer } from '../../components/organisms/Footer';
 
 import fondoProductos from '../../assets/images/productos.jpg';
 import './Carrito.css';
+import { useAuth } from '../../services/useAuth';
+import { apiRequest } from '../../services/api';
 
 export const CarritoPage = ({ carrito, setCarrito }) => {
   const [compraFinalizada, setCompraFinalizada] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState('');
+  const { usuario } = useAuth();
+  const navigate = useNavigate();
 
   // Eliminar producto del carrito
   const eliminarProducto = (id) => {
@@ -32,13 +39,34 @@ export const CarritoPage = ({ carrito, setCarrito }) => {
   );
 
   // Finalizar compra
-  const handleFinalizarCompra = () => {
+  const handleFinalizarCompra = async () => {
     if (carrito.length === 0) return;
 
-    setCarrito([]);
-    localStorage.removeItem('velvetique_carrito');
+    if (!usuario) {
+      navigate('/login', { state: { from: { pathname: '/carrito' } } });
+      return;
+    }
 
-    setCompraFinalizada(true);
+    setEnviando(true);
+    setError('');
+    try {
+      await apiRequest('/carritos/comprar', {
+        method: 'POST',
+        body: {
+          items: carrito.map((item) => ({
+            idProducto: Number(item.id),
+            cantidad: Number(item.cantidad),
+          })),
+        },
+      });
+      setCarrito([]);
+      localStorage.removeItem('velvetique_carrito');
+      setCompraFinalizada(true);
+    } catch (requestError) {
+      setError(`No se pudo registrar el pedido: ${requestError.message}`);
+    } finally {
+      setEnviando(false);
+    }
   };
 
   return (
@@ -58,7 +86,7 @@ export const CarritoPage = ({ carrito, setCarrito }) => {
 
             <div className="carrito-vacio">
               <h3>¡Muchas gracias por tu compra!</h3>
-              <p>Tu pedido ha sido procesado con éxito.</p>
+              <p>Recibimos tu pedido. El pago queda pendiente de confirmación.</p>
 
               <Link
                 to="/shop"
@@ -137,6 +165,7 @@ export const CarritoPage = ({ carrito, setCarrito }) => {
                 <h3>
                   Total a Pagar: ${totalPagar.toLocaleString('es-CL')}
                 </h3>
+                {error && <p role="alert">{error}</p>}
 
                 <div className="carrito-acciones">
 
@@ -144,8 +173,13 @@ export const CarritoPage = ({ carrito, setCarrito }) => {
                     type="button"
                     className="btn-finalizar"
                     onClick={handleFinalizarCompra}
+                    disabled={enviando}
                   >
-                    Finalizar Compra
+                    {enviando
+                      ? 'Registrando pedido…'
+                      : usuario
+                        ? 'Confirmar pedido'
+                        : 'Inicia sesión para comprar'}
                   </button>
 
                   <Link to="/shop" className="btn-seguir">

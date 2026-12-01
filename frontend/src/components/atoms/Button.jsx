@@ -5,9 +5,16 @@ export const Button = ({
   variant = "primary",
   onClick,
   className = "",
+  type = "button",
+  disabled = false,
 }) => {
   return (
-    <button className={`btn btn-${variant} ${className}`} onClick={onClick}>
+    <button
+      type={type}
+      disabled={disabled}
+      className={`btn btn-${variant} ${className}`}
+      onClick={onClick}
+    >
       {children}
     </button>
   );

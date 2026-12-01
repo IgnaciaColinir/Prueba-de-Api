@@ -59,7 +59,8 @@ const RegisterForm = ({
             icon="bi-lock"
             autoComplete="new-password"
             value={contrasenia1}
-            minLength={8}
+            minLength={12}
+            maxLength={72}
             onChange={(event) => setContrasenia1(event.target.value)}
             required
           />
@@ -73,7 +74,8 @@ const RegisterForm = ({
             icon="bi-lock"
             autoComplete="new-password"
             value={contrasenia2}
-            minLength={8}
+            minLength={12}
+            maxLength={72}
             onChange={(event) => setContrasenia2(event.target.value)}
             required
           />

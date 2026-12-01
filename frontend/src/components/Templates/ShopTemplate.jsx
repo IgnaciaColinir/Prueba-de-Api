@@ -3,8 +3,13 @@ import { useLocation } from 'react-router-dom';
 import { Header } from '../organisms/Header';
 import { Footer } from '../organisms/Footer';
 import { ProductCard } from '../molecules/ProductCard';
+import CatalogStatus from '../molecules/CatalogStatus';
 
-export const ShopTemplate = ({ todosLosProductos = [] }) => {
+export const ShopTemplate = ({
+  todosLosProductos = [],
+  catalogLoading,
+  catalogError,
+}) => {
   const location = useLocation();
 
   const categorias = [...new Set(todosLosProductos.map((p) => p.category))];
@@ -29,6 +34,10 @@ export const ShopTemplate = ({ todosLosProductos = [] }) => {
       <Header />
 
       <main className="shop-container">
+        <CatalogStatus loading={catalogLoading} error={catalogError} />
+        {!catalogLoading && !catalogError && !todosLosProductos.length && (
+          <p>No hay productos disponibles.</p>
+        )}
         {categorias.map((catName) => {
           const categoriaProductos = todosLosProductos.filter((p) => p.category === catName);
           const sectionId = `section-${catName}`; 

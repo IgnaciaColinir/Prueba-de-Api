@@ -1,10 +1,11 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import "./Register.scss";
 
-import { usuariosMock } from "../../mocks/usuarioMock";
 import RegisterSection from "../../components/organisms/RegisterSection";
+import { registrarUsuario } from "../../services/authService";
+import { useAuth } from "../../services/useAuth";
 
 const Register = () => {
   const [nombre, setNombre] = useState("");
@@ -15,8 +16,9 @@ const Register = () => {
   const [error, setError] = useState("");
 
   const navigate = useNavigate();
+  const { iniciarSesion } = useAuth();
 
-  const manejarRegistro = (event) => {
+  const manejarRegistro = async (event) => {
     event.preventDefault();
     setError("");
 
@@ -26,16 +28,6 @@ const Register = () => {
     // Validar nombre
     if (!nombreCompleto) {
       setError("Debes ingresar tu nombre.");
-      return;
-    }
-
-    // Verificar si el usuario ya existe
-    const usuarioExiste = usuariosMock.some(
-      (usuario) => usuario.email.toLowerCase() === correo,
-    );
-
-    if (usuarioExiste) {
-      setError("Este correo electrónico ya está registrado.");
       return;
     }
 
@@ -51,24 +43,17 @@ const Register = () => {
       return;
     }
 
-    // Crear usuario
-    const nuevoUsuario = {
-      id: `u-${Date.now()}`,
-      run: "",
-      name: nombreCompleto,
-      lastname: "",
-      email: correo,
-      password: contrasenia1,
-      birthdate: "",
-      role: "Cliente",
-      region: "",
-      commune: "",
-      address: "",
-    };
-
-    usuariosMock.push(nuevoUsuario);
-
-    navigate("/shop");
+    try {
+      const sesion = await registrarUsuario(
+        nombreCompleto,
+        correo,
+        contrasenia1,
+      );
+      iniciarSesion(sesion);
+      navigate("/shop", { replace: true });
+    } catch (requestError) {
+      setError(requestError.message || "No se pudo crear la cuenta.");
+    }
   };
 
   return (
